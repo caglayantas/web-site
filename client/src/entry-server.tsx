@@ -7,7 +7,7 @@ import { Writable } from "node:stream";
 import { renderToPipeableStream } from "react-dom/server";
 import { Router } from "wouter";
 import App from "./App";
-import { mapClientReference, mapFaq, mapKnowledge, mapPartner, mapProject, mapRegion, mapService } from "@/lib/content";
+import { localizeProject, mapClientReference, mapFaq, mapKnowledge, mapPartner, mapProject, mapRegion, mapService } from "@/lib/content";
 import { setInitialData, type InitialData } from "@/lib/initialData";
 import { getKnowledgeMeta } from "@/lib/markdown";
 import { cleanTitle } from "@/lib/artwork";
@@ -24,7 +24,7 @@ export const mappers = {
   regions: mapRegion,
 };
 
-export { cleanTitle, SERVICE_SLUG_TO_CATEGORY, DEFAULT_IMAGE, getKnowledgeMeta, knowledgeSchemas, projectSchemas, serviceSchemas };
+export { cleanTitle, localizeProject, SERVICE_SLUG_TO_CATEGORY, DEFAULT_IMAGE, getKnowledgeMeta, knowledgeSchemas, projectSchemas, serviceSchemas };
 
 export function render(path: string, data: InitialData): Promise<string> {
   setInitialData(data);

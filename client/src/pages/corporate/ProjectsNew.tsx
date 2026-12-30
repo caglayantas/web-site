@@ -332,9 +332,9 @@ export default function ProjectsNew() {
                     {project.label}
                   </span>
 
-                  <h3>
+                  <h2>
                     <a href={toPath(`/projeler/${project.slug}`)}>{project.title}</a>
-                  </h3>
+                  </h2>
 
                   <p>
                     {project.detail}

@@ -61,9 +61,9 @@ export default function KnowledgeNew() {
                 {post.category}
               </span>
 
-              <h3>
+              <h2>
                 <a href={toPath(`/teknik-bilgiler/${post.slug}`)}>{post.title}</a>
-              </h3>
+              </h2>
 
               <p>
                 {post.excerpt}

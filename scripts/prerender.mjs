@@ -27,7 +27,7 @@ const SUPABASE_URL = process.env.VITE_SUPABASE_URL?.trim() || "https://zroktbqji
 const SUPABASE_KEY = process.env.VITE_SUPABASE_ANON_KEY?.trim() || "sb_publishable_7gwgIzWZ3n1w04RRCM7q9g_P-oFGkSO";
 const SITE_URL = (process.env.PUBLIC_SITE_URL?.trim() || "https://perlamarine.com").replace(/\/+$/, "");
 
-const { render, mappers, getKnowledgeMeta, serviceSchemas, projectSchemas, knowledgeSchemas, DEFAULT_IMAGE, SERVICE_SLUG_TO_CATEGORY, cleanTitle } = await import(pathToFileURL(SERVER_ENTRY).href);
+const { render, mappers, getKnowledgeMeta, serviceSchemas, projectSchemas, knowledgeSchemas, DEFAULT_IMAGE, SERVICE_SLUG_TO_CATEGORY, cleanTitle, localizeProject } = await import(pathToFileURL(SERVER_ENTRY).href);
 const template = readFileSync(path.join(DIST, "index.html"), "utf-8");
 
 const TABLES = {
@@ -159,11 +159,11 @@ for (const service of content.services) {
 
 for (const project of content.projects) {
   for (const lang of LANGUAGES) {
-    const title = cleanTitle(lang === "en" ? project.titleEn || project.title : project.title);
+    const { title, detail } = localizeProject(project, lang);
     await writePage({
       trPath: `/projeler/${project.slug}`, lang,
       title: withBrand(title),
-      description: lang === "en" ? project.detailEn || project.detail : project.detail,
+      description: detail,
       image: project.afterImage, imageAlt: title,
       schemas: projectSchemas(project, lang),
       data: { project },

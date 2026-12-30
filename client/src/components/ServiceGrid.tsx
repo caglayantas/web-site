@@ -64,7 +64,7 @@ export default function ServiceGrid({ expanded = false }: ServiceGridProps) {
           return (
             <a className="service-card service-card--interactive" href={toPath(`/hizmetler/${item.slug}`)} id={item.slug} key={item.slug}>
               {showPictures && item.image && <div className="service-card__media"><ResponsiveImage className="service-card__image" src={item.image} alt="" sizes="(max-width: 680px) 100vw, 390px" width={1600} height={900} /></div>}
-              <div className="service-card__body"><div className="service-card__topline"><span className="service-card__signal"><Icon size={20} strokeWidth={1.55} aria-hidden="true" /></span><span className="service-card__rule" aria-hidden="true" /></div><h3>{item.title}</h3><p>{item.description}</p><ul className="service-card__subtopics">{item.subtopics.slice(0, 6).map((subtopic) => <li key={subtopic}>{subtopic}</li>)}</ul><span className="service-card__more">{lang === "en" ? "See the scope" : "Kapsamı görün"} <ArrowUpRight size={14} aria-hidden="true" /></span></div>
+              <div className="service-card__body"><div className="service-card__topline"><span className="service-card__signal"><Icon size={20} strokeWidth={1.55} aria-hidden="true" /></span><span className="service-card__rule" aria-hidden="true" /></div><h2>{item.title}</h2><p>{item.description}</p><ul className="service-card__subtopics">{item.subtopics.slice(0, 6).map((subtopic) => <li key={subtopic}>{subtopic}</li>)}</ul><span className="service-card__more">{lang === "en" ? "See the scope" : "Kapsamı görün"} <ArrowUpRight size={14} aria-hidden="true" /></span></div>
             </a>
           );
         })}

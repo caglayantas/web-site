@@ -15,6 +15,28 @@
       "permanent": true
     },
     {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "web-site-theta-mocha.vercel.app"
+        }
+      ],
+      "destination": "https://perlamarine.com/$1",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "web-site-caglayantas.vercel.app"
+        }
+      ],
+      "destination": "https://perlamarine.com/$1",
+      "permanent": true
+    },
+    {
       "source": "/blog",
       "destination": "/teknik-bilgiler",
       "permanent": true
@@ -27,6 +49,16 @@
     {
       "source": "/en/hizmetler/kompozit-cozumler",
       "destination": "/en/hizmetler/tekne-tamiri",
+      "permanent": true
+    },
+    {
+      "source": "/perla-marine-kurumsal-sirket-profili.pdf",
+      "destination": "/hakkimizda",
+      "permanent": true
+    },
+    {
+      "source": "/perla-marine-corporate-profile.pdf",
+      "destination": "/en/hakkimizda",
       "permanent": true
     }
   ],

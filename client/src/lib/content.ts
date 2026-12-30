@@ -829,14 +829,29 @@ export function localizeService(row: ServiceRow, lang: "tr" | "en"): ServiceRow 
   };
 }
 
+/**
+ * Two slips in the project records, covered here so visitors never see them.
+ * Both stop applying as soon as the record itself is corrected in the panel.
+ */
+const ENGLISH_DETAIL_FALLBACK: Record<string, string> = {
+  "fishing-boat-elektrik-tesisati-checkup":
+    "Inspection and refit of a fishing boat's existing electrical system: a safety check of every circuit, tidied and labelled wiring, and electrical equipment brought back into service.",
+};
+
+const projectDetailEn = (row: ProjectRow) =>
+  row.detailEn && row.detailEn.trim() !== row.detail.trim() ? row.detailEn : (ENGLISH_DETAIL_FALLBACK[row.slug] ?? pick(row.detail, row.detailEn));
+
+/** The scope field sometimes repeats the "systems" and "results" fields under their own headings. */
+const scopeOnly = (scope: string | null) => scope?.split(/\n[\s\u200b]*(?:Kullanılan Sistemler|Systems Used)[ \t]*\n/)[0].trim() || scope;
+
 export function localizeProject(row: ProjectRow, lang: "tr" | "en"): ProjectRow {
-  if (lang === "tr") return { ...row, title: cleanTitle(row.title) };
+  if (lang === "tr") return { ...row, title: cleanTitle(row.title), scope: scopeOnly(row.scope) };
   return {
     ...row,
     label: pick(row.label, row.labelEn),
     title: cleanTitle(pick(row.title, row.titleEn)),
-    detail: pick(row.detail, row.detailEn),
-    scope: pickNullable(row.scope, row.scopeEn),
+    detail: projectDetailEn(row),
+    scope: scopeOnly(pickNullable(row.scope, row.scopeEn)),
     systems: pickNullable(row.systems, row.systemsEn),
     results: pickNullable(row.results, row.resultsEn),
   };

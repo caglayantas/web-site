@@ -18,7 +18,7 @@ const contentTr = {
   experienceTitle: "Üretim hattından gelen bilgi",
   experienceIntro: "Teknelerin nasıl onarıldığını, nasıl üretildiklerinden biliyoruz.",
   experience: [
-    { title: "2019’dan beri tekne üretimi", body: "Kompozit tekne ve yelkenli katamaran üretiminde üretim sorumluluğu ve yöneticiliği." },
+    { title: "2019’dan beri tekne üretimi", body: "Kompozit tekne ve yelkenli katamaran üretimi." },
     { title: "Kompozit", body: "Vakum infüzyon, elle yatırma, kalıp hazırlığı ve yapısal parça üretimi." },
     { title: "Donanım", body: "Teknelerde elektrik, su tesisatı ve hidrolik sistemlerin montajı." },
   ],
@@ -50,7 +50,7 @@ const contentEn: typeof contentTr = {
   experienceTitle: "Knowledge from the production line",
   experienceIntro: "We know how boats are repaired because we know how they are built.",
   experience: [
-    { title: "In boat building since 2019", body: "Production supervision and management in composite boat and sailing catamaran building." },
+    { title: "In boat building since 2019", body: "Building composite boats and sailing catamarans." },
     { title: "Composite", body: "Vacuum infusion, hand lay-up, mould preparation and structural part production." },
     { title: "Outfitting", body: "Installation of electrical, plumbing and hydraulic systems on board." },
   ],

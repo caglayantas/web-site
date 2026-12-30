@@ -32,7 +32,7 @@ export default function RegionsMap({ ariaLabel, marinas }: { ariaLabel: string; 
         if (marina.lat === undefined || marina.lng === undefined) return;
         const label = document.createElement("strong");
         label.textContent = marina.name;
-        L.marker([marina.lat, marina.lng], { icon }).addTo(map).bindPopup(label);
+        L.marker([marina.lat, marina.lng], { icon, title: marina.name, alt: marina.name }).addTo(map).bindPopup(label);
         points.push([marina.lat, marina.lng]);
       });
       if (points.length > 0) map.fitBounds(points, { padding: [30, 30], maxZoom: 9 });
@@ -41,5 +41,5 @@ export default function RegionsMap({ ariaLabel, marinas }: { ariaLabel: string; 
     return () => { cancelled = true; removeMap?.(); };
   }, [marinaKey]);
 
-  return <div className="regions-map" ref={containerRef} role="img" aria-label={ariaLabel} />;
+  return <div className="regions-map" ref={containerRef} role="region" aria-label={ariaLabel} />;
 }
