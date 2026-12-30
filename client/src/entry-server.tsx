@@ -10,7 +10,7 @@ import App from "./App";
 import { localizeProject, mapClientReference, mapFaq, mapKnowledge, mapPartner, mapProject, mapRegion, mapService } from "@/lib/content";
 import { setInitialData, type InitialData } from "@/lib/initialData";
 import { getKnowledgeMeta } from "@/lib/markdown";
-import { cleanTitle } from "@/lib/artwork";
+import { cleanTitle, shareImage } from "@/lib/artwork";
 import { SERVICE_SLUG_TO_CATEGORY } from "@/lib/serviceCategories";
 import { DEFAULT_IMAGE, knowledgeSchemas, projectSchemas, serviceSchemas } from "@/lib/schema";
 
@@ -24,7 +24,7 @@ export const mappers = {
   regions: mapRegion,
 };
 
-export { cleanTitle, localizeProject, SERVICE_SLUG_TO_CATEGORY, DEFAULT_IMAGE, getKnowledgeMeta, knowledgeSchemas, projectSchemas, serviceSchemas };
+export { cleanTitle, localizeProject, shareImage, SERVICE_SLUG_TO_CATEGORY, DEFAULT_IMAGE, getKnowledgeMeta, knowledgeSchemas, projectSchemas, serviceSchemas };
 
 export function render(path: string, data: InitialData): Promise<string> {
   setInitialData(data);

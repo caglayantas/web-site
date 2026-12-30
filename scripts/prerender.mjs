@@ -27,7 +27,7 @@ const SUPABASE_URL = process.env.VITE_SUPABASE_URL?.trim() || "https://zroktbqji
 const SUPABASE_KEY = process.env.VITE_SUPABASE_ANON_KEY?.trim() || "sb_publishable_7gwgIzWZ3n1w04RRCM7q9g_P-oFGkSO";
 const SITE_URL = (process.env.PUBLIC_SITE_URL?.trim() || "https://perlamarine.com").replace(/\/+$/, "");
 
-const { render, mappers, getKnowledgeMeta, serviceSchemas, projectSchemas, knowledgeSchemas, DEFAULT_IMAGE, SERVICE_SLUG_TO_CATEGORY, cleanTitle, localizeProject } = await import(pathToFileURL(SERVER_ENTRY).href);
+const { render, mappers, getKnowledgeMeta, serviceSchemas, projectSchemas, knowledgeSchemas, DEFAULT_IMAGE, SERVICE_SLUG_TO_CATEGORY, cleanTitle, localizeProject, shareImage } = await import(pathToFileURL(SERVER_ENTRY).href);
 const template = readFileSync(path.join(DIST, "index.html"), "utf-8");
 
 const TABLES = {
@@ -71,7 +71,7 @@ const escapeHtml = (value) => String(value).replace(/&/g, "&amp;").replace(/</g,
 const jsonForHtml = (value) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 const absolute = (url) => (url.startsWith("http") ? url : `${SITE_URL}${url}`);
 // Several link-preview services do not show WebP; every drawing has a JPEG twin.
-const previewImage = (image) => absolute(image?.startsWith("/cizimler/") ? image.replace(/\.webp$/, ".jpg") : image || DEFAULT_IMAGE);
+const previewImage = (image) => absolute(shareImage(image || DEFAULT_IMAGE));
 const withBrand = (title) => (title.toLowerCase().includes("perla marine") ? title : `${title} | Perla Marine`);
 const localPath = (trPath, lang) => (lang === "en" ? (trPath === "/" ? "/en" : `/en${trPath}`) : trPath);
 

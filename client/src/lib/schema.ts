@@ -1,3 +1,4 @@
+import { shareImage } from "@/lib/artwork";
 import { localizeKnowledge, localizeProject, localizeService, type KnowledgePostRow, type ProjectRow, type ServiceRow } from "@/lib/content";
 import { getKnowledgeMeta } from "@/lib/markdown";
 import type { Lang } from "@/lib/i18n";
@@ -77,7 +78,7 @@ export function knowledgeSchemas(row: KnowledgePostRow, lang: Lang, image: strin
       "@type": "Article",
       headline: article.title,
       description: meta.description,
-      image: absolute(image),
+      image: absolute(shareImage(image)),
       datePublished: row.publishedAt,
       dateModified: row.updatedAt,
       inLanguage: lang === "en" ? "en" : "tr-TR",

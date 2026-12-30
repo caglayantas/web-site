@@ -1,8 +1,8 @@
 /**
  * Technical drawings made for this site (client/public/cizimler), named after
  * the slug of the service or technical note they belong to. Their source is in
- * tools/cizimler. To add one: put the .webp and .jpg there and list the slug
- * below.
+ * tools/cizimler/uret.py, which writes an .svg for the page and a .jpg for link
+ * previews. After adding one there, list its slug below.
  *
  * They stand in whenever a page has no picture of its own. The generated
  * pictures that were uploaded in August 2026 count as "no picture": as soon
@@ -34,18 +34,46 @@ const RETIRED_UPLOADS = new Set([
   "1788711211141-wefjbm.webp",
 ]);
 
-const DRAWN_SERVICES = new Set(["marin-elektrik", "tekne-tamiri", "motor-tahrik-dumen"]);
+const DRAWN_SERVICES = new Set([
+  "marin-elektrik",
+  "tekne-tamiri",
+  "motor-tahrik-dumen",
+  "marin-elektronigi",
+  "isitma-sogutma",
+  "mekanik-tesisat",
+  "yelken-arma",
+  "guverte-ekipmanlari",
+  "uretim-danismanligi",
+  "tekneye-ozel-cozumler",
+  "yat-transferi",
+]);
 
-const DRAWN_NOTES = new Set(["tekne-motoru-asiri-isinma-nedenleri", "tekne-alim-oncesi-ekspertiz", "tekne-bakimi-ne-zaman-yapilmali"]);
+const DRAWN_NOTES = new Set([
+  "tekne-aku-sistemi-bakimi-lityum-kursun-asit",
+  "tekne-alim-oncesi-ekspertiz",
+  "tekne-bakimi-ne-zaman-yapilmali",
+  "tekne-dumen-sistemi-hidrolik-mekanik",
+  "tekne-elektronik-sistemleri-bakimi-navigasyon-radar",
+  "tekne-govdesinde-osmoz-blister-erken-tespit",
+  "tekne-guverte-ekipmanlari-bakimi-irgat-vinc-demirleme",
+  "tekne-klima-havalandirma-sistemi-bakimi",
+  "tekne-motor-bakimi-kontrol-noktalari",
+  "tekne-motoru-asiri-isinma-nedenleri",
+  "tekne-su-sintine-sistemleri-bakim-rehberi",
+  "yelkenli-teknelerde-arma-halat-donanimi-bakimi",
+]);
 
 function resolve(drawn: Set<string>, folder: string, slug: string, uploaded: string | null): string | null {
   const fileName = uploaded?.split("/").pop() ?? "";
   if (uploaded && !RETIRED_UPLOADS.has(fileName)) return uploaded;
-  return drawn.has(slug) ? `/cizimler/${folder}/${slug}.webp` : null;
+  return drawn.has(slug) ? `/cizimler/${folder}/${slug}.svg` : null;
 }
 
 export const serviceImage = (slug: string, uploaded: string | null) => resolve(DRAWN_SERVICES, "hizmet", slug, uploaded);
 export const noteImage = (slug: string, uploaded: string | null) => resolve(DRAWN_NOTES, "yazi", slug, uploaded);
+
+/** Link previews and search engines need a bitmap; every drawing has a .jpg twin. */
+export const shareImage = (image: string) => (image.startsWith("/cizimler/") ? image.replace(/\.svg$/, ".jpg") : image);
 
 /**
  * Projects whose "before" upload is byte-for-byte the "after" photo. Until a
