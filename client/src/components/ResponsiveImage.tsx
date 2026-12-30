@@ -7,7 +7,7 @@ declare const __IMAGE_OPTIMIZER__: boolean;
 const WIDTHS = [480, 800, 1200, 1600];
 
 const canOptimize = (src: string) =>
-  __IMAGE_OPTIMIZER__ && !src.endsWith(".svg") && (src.startsWith("/") || src.includes(".supabase.co/storage/"));
+  __IMAGE_OPTIMIZER__ && !/\.svg(\?|$)/.test(src) && (src.startsWith("/") || src.includes(".supabase.co/storage/"));
 
 const optimized = (src: string, width: number) => `/_vercel/image?url=${encodeURIComponent(src)}&w=${width}&q=70`;
 

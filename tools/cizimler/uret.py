@@ -9,7 +9,7 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-MODULLER = ["hizmet_1", "hizmet_2", "hizmet_3", "yazi_1", "yazi_2"]
+MODULLER = ["hizmet_1", "hizmet_2", "yazi_1", "yazi_2"]
 CIKIS = Path(__file__).resolve().parents[2] / "client" / "public" / "cizimler"
 
 with sync_playwright() as p:

@@ -63,17 +63,20 @@ const DRAWN_NOTES = new Set([
   "yelkenli-teknelerde-arma-halat-donanimi-bakimi",
 ]);
 
+/** Raise after redrawing: browsers keep the old file for a day otherwise. */
+const DRAWING_VERSION = 2;
+
 function resolve(drawn: Set<string>, folder: string, slug: string, uploaded: string | null): string | null {
   const fileName = uploaded?.split("/").pop() ?? "";
   if (uploaded && !RETIRED_UPLOADS.has(fileName)) return uploaded;
-  return drawn.has(slug) ? `/cizimler/${folder}/${slug}.svg` : null;
+  return drawn.has(slug) ? `/cizimler/${folder}/${slug}.svg?v=${DRAWING_VERSION}` : null;
 }
 
 export const serviceImage = (slug: string, uploaded: string | null) => resolve(DRAWN_SERVICES, "hizmet", slug, uploaded);
 export const noteImage = (slug: string, uploaded: string | null) => resolve(DRAWN_NOTES, "yazi", slug, uploaded);
 
 /** Link previews and search engines need a bitmap; every drawing has a .jpg twin. */
-export const shareImage = (image: string) => (image.startsWith("/cizimler/") ? image.replace(/\.svg$/, ".jpg") : image);
+export const shareImage = (image: string) => (image.startsWith("/cizimler/") ? image.replace(".svg?", ".jpg?") : image);
 
 /**
  * Projects whose "before" upload is byte-for-byte the "after" photo. Until a
