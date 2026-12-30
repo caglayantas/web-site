@@ -1,219 +1,75 @@
 import React, { useEffect } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { updateHreflangTags } from "@/lib/seo";
+import PageHero from "@/components/PageHero";
 
 const SITE_URL = "https://perlamarine.com";
 
-type PageData = {
-  eyebrow: string;
-  title: React.ReactNode;
-  lead: string;
-  image: string;
-  alt: string;
-};
-
+type PageData = { eyebrow: string; title: string; lead: string };
 
 const pageDataTr: Record<string, PageData> = {
   about: {
-    eyebrow: "Kurumsal kimliğimiz",
-    title: (
-      <>
-        Denizde güven,
-        <br />
-        <em>karada disiplinle kurulur.</em>
-      </>
-    ),
-    lead:
-      "Perla Marine; tekne ve yat bakım-onarım, refit ve teknik servis süreçlerini mühendislik disiplini, saha deneyimi ve şeffaf iletişim anlayışıyla yöneten kurumsal bir denizcilik çözüm ortağıdır.",
-    image:
-      "/manus-storage/perla-about-drydock-inspection-1600_2eb4cbac.webp",
-    alt:
-      "Kuru havuzda motor yat üzerinde teknik inceleme yapan denizcilik uzmanı",
+    eyebrow: "Hakkımızda",
+    title: "İzmir merkezli tekne bakım ve onarım servisi",
+    lead: "Kompozit tekne üretiminden gelen deneyimle elektrik, gövde ve tahrik işleri yapıyoruz.",
   },
-
   services: {
     eyebrow: "Hizmetler",
-    title: (
-      <>
-        Bakım kararını doğru kapsamla,
-        <br />
-        <em>uygulanabilir işlerle</em> netleştirin.
-      </>
-    ),
-    lead:
-      "Kompozit, marin elektrik, elektronik, iklimlendirme, mekanik tesisat, motor-tahrik-dümen ve güverte sistemleri için tekneye özel servis çözümleri.",
-    image:
-      "/manus-storage/perla-service-composite-v2-1600_cb23463b.webp",
-    alt:
-      "Yat kompozit kalıbı, elyaf malzeme ve teknik üretim ekipmanları",
+    title: "Tekne bakım, onarım ve yenileme hizmetleri",
+    lead: "Elektrikten gövde onarımına, dümenden iklimlendirmeye kadar. Kapsamını görmek için bir hizmet seçin.",
   },
-
   projects: {
     eyebrow: "Projeler",
-    title: (
-      <>
-        Her tekne farklıdır.
-        <br />
-        <em>Çözüm de öyle olmalı.</em>
-      </>
-    ),
-    lead:
-      "Bakım ve refit kapsamını mevcut durum, kullanım profili ve uygulanabilir sonraki adım üzerinden ele alıyoruz.",
-    image:
-      "/manus-storage/perla-service-propulsion-v2-1600_5ff2ef59.webp",
-    alt:
-      "Motor ve tahrik sistemi bakım detayı",
+    title: "Teknelerde yaptığımız işler",
+    lead: "Her işte sorunu, yapılanı ve kullanılan sistemi yazıyoruz. Fotoğraflar işin kendisinden.",
   },
-
   knowledge: {
     eyebrow: "Teknik bilgiler",
-    title: (
-      <>
-        Daha doğru bakım,
-        <br />
-        <em>daha görünür bilgiyle</em> başlar.
-      </>
-    ),
-    lead:
-      "Tekne sahipleri ve üretici ekipleri için bakım kararlarını destekleyen teknik notlar, kontrol başlıkları ve uygulama rehberleri.",
-    image:
-      "/manus-storage/perla-service-marine-electronics-1600_858e312b.webp",
-    alt:
-      "Marin elektronik ve navigasyon ekranları",
+    title: "Tekne bakım rehberleri",
+    lead: "Akü, motor, dümen, gövde ve su sistemleri için kontrol listeleri ve arıza işaretleri.",
   },
-
   contact: {
     eyebrow: "Bize ulaşın",
-    title: (
-      <>
-        Teknenizi anlatın.
-        <br />
-        <em>Sonraki adımı birlikte planlayalım.</em>
-      </>
-    ),
-    lead:
-      "Mevcut durumu, önceliğinizi ve ihtiyaç duyduğunuz zamanı paylaşın; doğru bakım-onarım kapsamını birlikte netleştirelim.",
-    image:
-      "/manus-storage/perla-about-drydock-inspection-1600_2eb4cbac.webp",
-    alt:
-      "Perla Marine teknisyeni kuru havuzda bir yatı inceliyor",
+    title: "Teknenizin sorununu anlatın",
+    lead: "Birkaç fotoğraf ve teknenizin bulunduğu marinayı yazın; sonraki adımı birlikte netleştirelim.",
   },
 };
 
 const pageDataEn: Record<string, PageData> = {
   about: {
-    eyebrow: "Our Identity",
-    title: (
-      <>
-        Confidence at sea,
-        <br />
-        <em>built with discipline on land.</em>
-      </>
-    ),
-    lead:
-      "Perla Marine is a corporate marine solutions partner that manages boat and yacht maintenance, repair, refit, and technical service processes with engineering discipline, field experience, and transparent communication.",
-    image:
-      "/manus-storage/perla-about-drydock-inspection-1600_2eb4cbac.webp",
-    alt:
-      "Marine expert inspecting a motor yacht in dry dock",
+    eyebrow: "About us",
+    title: "Boat maintenance and repair service based in İzmir",
+    lead: "We work on electrical, hull and propulsion jobs with experience from composite boat building.",
   },
-
   services: {
     eyebrow: "Services",
-    title: (
-      <>
-        Clarify your maintenance decision
-        <br />
-        with the right scope and <em>actionable work.</em>
-      </>
-    ),
-    lead:
-      "Boat-specific service solutions for composite, marine electrical, electronics, climate control, mechanical systems, propulsion & steering, and deck systems.",
-    image:
-      "/manus-storage/perla-service-composite-v2-1600_cb23463b.webp",
-    alt:
-      "Yacht composite mold, fiber material and technical production equipment",
+    title: "Boat maintenance, repair and refit services",
+    lead: "From electrical systems to hull repair, steering and climate control. Pick a service to see its scope.",
   },
-
   projects: {
     eyebrow: "Projects",
-    title: (
-      <>
-        Every boat is different.
-        <br />
-        <em>So is the right solution.</em>
-      </>
-    ),
-    lead:
-      "We approach maintenance and refit scope based on current condition, usage profile, and the next actionable step.",
-    image:
-      "/manus-storage/perla-service-propulsion-v2-1600_5ff2ef59.webp",
-    alt:
-      "Engine and propulsion system maintenance detail",
+    title: "Work we have done on boats",
+    lead: "For each job we describe the problem, the work and the systems used. The photos are from the job itself.",
   },
-
   knowledge: {
-    eyebrow: "Technical Notes",
-    title: (
-      <>
-        Better maintenance
-        <br />
-        <em>starts with clearer information.</em>
-      </>
-    ),
-    lead:
-      "Technical notes, checklists, and application guides that support maintenance decisions for boat owners and manufacturer teams.",
-    image:
-      "/manus-storage/perla-service-marine-electronics-1600_858e312b.webp",
-    alt:
-      "Marine electronics and navigation displays",
+    eyebrow: "Technical notes",
+    title: "Boat maintenance guides",
+    lead: "Checklists and warning signs for batteries, engines, steering, hulls and water systems.",
   },
-
   contact: {
-    eyebrow: "Contact Us",
-    title: (
-      <>
-        Tell us about your boat.
-        <br />
-        <em>Let's plan the next step together.</em>
-      </>
-    ),
-    lead:
-      "Share the current condition, your priority, and your timeline; let's clarify the right maintenance and repair scope together.",
-    image:
-      "/manus-storage/perla-about-drydock-inspection-1600_2eb4cbac.webp",
-    alt:
-      "Perla Marine technician inspecting a yacht in dry dock",
+    eyebrow: "Contact us",
+    title: "Tell us what is wrong with your boat",
+    lead: "Send a few photos and the marina where your boat is; let's work out the next step together.",
   },
 };
-
 
 function usePageData(): Record<string, PageData> {
   const { lang } = useLanguage();
   return lang === "en" ? pageDataEn : pageDataTr;
 }
 
-
-function CorporateHero({ data, compact = false }: { data: PageData; compact?: boolean }) {
-  return (
-    <section
-      className={`page-hero${compact ? " page-hero--compact" : ""}`}
-      style={{
-        backgroundImage: `linear-gradient(100deg, rgba(4,20,38,.95) 0%, rgba(4,20,38,.88) 38%, rgba(4,20,38,.55) 68%, rgba(4,20,38,.3) 100%), url(${data.image})`,
-        backgroundPosition: "center",
-        backgroundSize: "cover",
-      }}
-    >
-      <div className="page-hero__content">
-        <div className="page-hero__route" aria-hidden="true" />
-        <p className="eyebrow">{data.eyebrow}</p>
-
-        <h1>{data.title}</h1>
-
-        <p className="page-hero__intro">{data.lead}</p>
-      </div>
-    </section>
-  );
+function CorporateHero({ data }: { data: PageData; compact?: boolean }) {
+  return <PageHero eyebrow={data.eyebrow} title={data.title} intro={data.lead} />;
 }
 
 /* =========================================================
@@ -307,10 +163,5 @@ function usePageMetadata(
     lang,
   ]);
 }
-
-/* =========================================================
-   ABOUT
-========================================================= */
-
 
 export { SITE_URL, usePageData, usePageMetadata, PageFrame, CorporateHero, type PageData };

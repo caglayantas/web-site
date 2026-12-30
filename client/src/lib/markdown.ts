@@ -32,7 +32,7 @@ export function renderMarkdownToHtml(markdown: string) {
     const trimmed = line.trim();
     if (!trimmed) { flushParagraph(); flushList(); flushQuote(); continue; }
     const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
-    if (heading) { flushParagraph(); flushList(); flushQuote(); const level = heading[1].length + 1; output.push(`<h${level}>${inlineMarkdown(heading[2])}</h${level}>`); continue; }
+    if (heading) { flushParagraph(); flushList(); flushQuote(); const level = Math.max(2, heading[1].length); output.push(`<h${level}>${inlineMarkdown(heading[2])}</h${level}>`); continue; }
     if (trimmed.startsWith("> ")) { flushParagraph(); flushList(); quote.push(trimmed.slice(2)); continue; }
     const unordered = trimmed.match(/^[-*]\s+(.+)$/);
     const ordered = trimmed.match(/^\d+[.)]\s+(.+)$/);
@@ -63,31 +63,6 @@ export function renderKnowledgeBody(body: string) {
   const trimmed = body.trim();
   if (trimmed.startsWith("<") && /<\/(p|h2|h3|ul|ol|blockquote)>/i.test(trimmed)) return sanitizeLegacyHtml(trimmed);
   return renderMarkdownToHtml(body);
-}
-
-export type KnowledgeSection = { id: string; title: string; html: string };
-
-/** Splits the rendered body into an intro block (content before the first h2) and a list of sections, one per h2 heading (h3s remain inside their parent section's HTML). Used to render the article as focused, collapsible sections instead of one long scroll. */
-export function renderKnowledgeSections(body: string): { intro: string; sections: KnowledgeSection[] } {
-  const html = renderKnowledgeBody(body);
-  const h2Regex = /<h2>(.*?)<\/h2>/g;
-  const matches = Array.from(html.matchAll(h2Regex));
-  if (matches.length === 0) return { intro: html, sections: [] };
-  const intro = html.slice(0, matches[0].index);
-  const usedIds = new Set<string>();
-  const sections: KnowledgeSection[] = matches.map((match, index) => {
-    const start = match.index as number;
-    const end = index + 1 < matches.length ? (matches[index + 1].index as number) : html.length;
-    const sectionHtml = html.slice(start, end).replace(/^<h2>.*?<\/h2>/, "");
-    const plainTitle = match[1].replace(/<[^>]+>/g, "");
-    const base = slugify(plainTitle) || `bolum-${index + 1}`;
-    let id = base;
-    let counter = 2;
-    while (usedIds.has(id)) { id = `${base}-${counter}`; counter += 1; }
-    usedIds.add(id);
-    return { id, title: plainTitle, html: sectionHtml };
-  });
-  return { intro, sections };
 }
 
 export function slugify(value: string) {

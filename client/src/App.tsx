@@ -11,8 +11,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import BackToTop from "@/components/BackToTop";
-import PageHead from "@/components/PageHead";
 import CookieConsent from "@/components/CookieConsent";
+import MobileContactBar from "@/components/MobileContactBar";
+import SkipLink from "@/components/SkipLink";
 
 import Home from "@/pages/Home";
 import NotFound from "@/pages/NotFound";
@@ -24,7 +25,7 @@ import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "@/lib/i18n";
-import { trackPageview } from "@/lib/analytics";
+import { trackPageview, watchContactClicks } from "@/lib/analytics";
 
 // ============================================================
 // Lazy loaded pages
@@ -292,6 +293,8 @@ function App() {
 
   const isAdminRoute = location.startsWith("/yonetim");
 
+  useEffect(watchContactClicks, []);
+
   return (
     <ErrorBoundary>
       <LanguageProvider>
@@ -300,17 +303,10 @@ function App() {
 
           <Toaster />
 
-          <PageHead location={location} />
-
           <div className="app-shell">
 
             {/* Accessibility */}
-            <a
-              className="skip-link"
-              href="#main-content"
-            >
-              Ana içeriğe geç
-            </a>
+            <SkipLink />
 
             {/* Public website header */}
             {!isAdminRoute && <SiteHeader />}
@@ -337,6 +333,8 @@ function App() {
             {!isAdminRoute && <SiteFooter />}
 
             {!isAdminRoute && <BackToTop />}
+
+            {!isAdminRoute && <MobileContactBar />}
 
             {!isAdminRoute && <CookieConsent />}
 

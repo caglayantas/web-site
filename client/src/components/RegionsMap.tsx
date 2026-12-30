@@ -1,63 +1,45 @@
 import { useEffect, useRef } from "react";
-import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 export type MapMarina = { name: string; lat?: number; lng?: number };
 
-function buildIcon() {
-  return L.divIcon({
-    className: "regions-map__marker-wrap",
-    html: `<span class="regions-map__marker"></span>`,
-    iconSize: [16, 16],
-    iconAnchor: [8, 8],
-    popupAnchor: [0, -8],
-  });
-}
-
 export default function RegionsMap({ ariaLabel, marinas }: { ariaLabel: string; marinas: MapMarina[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  // Rebuild the map only when the marina list really changes, not on every
+  // render that happens to pass a new array with the same content.
+  const marinaKey = JSON.stringify(marinas);
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    const container = containerRef.current;
+    if (!container) return;
+    let cancelled = false;
+    let removeMap: (() => void) | undefined;
 
-    const map = L.map(containerRef.current, {
-      scrollWheelZoom: false,
-      minZoom: 5,
-    }).setView([37.9, 29.2], 6);
+    // Leaflet touches `window` as soon as it loads, so it can only be imported
+    // in the browser; loading it here also keeps it out of the first download.
+    import("leaflet").then(({ default: L }) => {
+      if (cancelled) return;
+      const map = L.map(container, { scrollWheelZoom: false, minZoom: 5 }).setView([37.9, 29.2], 6);
+      removeMap = () => map.remove();
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 18,
+      }).addTo(map);
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      maxZoom: 18,
-    }).addTo(map);
-
-    markersLayerRef.current = L.layerGroup().addTo(map);
-    mapRef.current = map;
-
-    return () => {
-      map.remove();
-      mapRef.current = null;
-      markersLayerRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    const layer = markersLayerRef.current;
-    if (!map || !layer) return;
-    layer.clearLayers();
-    const icon = buildIcon();
-    const points: [number, number][] = [];
-    marinas.forEach((marina) => {
-      if (marina.lat === undefined || marina.lng === undefined) return;
-      L.marker([marina.lat, marina.lng], { icon }).addTo(layer).bindPopup(`<strong>${marina.name}</strong>`);
-      points.push([marina.lat, marina.lng]);
+      const icon = L.divIcon({ className: "regions-map__marker-wrap", html: `<span class="regions-map__marker"></span>`, iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -8] });
+      const points: [number, number][] = [];
+      (JSON.parse(marinaKey) as MapMarina[]).forEach((marina) => {
+        if (marina.lat === undefined || marina.lng === undefined) return;
+        const label = document.createElement("strong");
+        label.textContent = marina.name;
+        L.marker([marina.lat, marina.lng], { icon }).addTo(map).bindPopup(label);
+        points.push([marina.lat, marina.lng]);
+      });
+      if (points.length > 0) map.fitBounds(points, { padding: [30, 30], maxZoom: 9 });
     });
-    if (points.length > 0) {
-      map.fitBounds(points, { padding: [30, 30], maxZoom: 9 });
-    }
-  }, [marinas]);
+
+    return () => { cancelled = true; removeMap?.(); };
+  }, [marinaKey]);
 
   return <div className="regions-map" ref={containerRef} role="img" aria-label={ariaLabel} />;
 }

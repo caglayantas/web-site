@@ -88,7 +88,6 @@ export default function Listings() {
         eyebrow="Tekne İlanları"
         title="Satışa sunulan tekneler."
         intro="Perla Marine üzerinden değerlendirilen ilanları buradan inceleyebilir, detaylar için bizimle iletişime geçebilirsiniz."
-        variant="services"
       />
       <section className="section">
         {data === null ? (

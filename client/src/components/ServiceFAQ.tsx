@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
+import { useInitialData } from "@/lib/initialData";
+import { updateHreflangTags } from "@/lib/seo";
 import { getPublishedFaqs, localizeFaq, type FaqRow } from "@/lib/content";
 
 type FaqItem = { question: string; answer: string };
@@ -26,23 +28,24 @@ export default function ServiceFAQ({ compact = false }: { compact?: boolean }) {
     document.title = title;
     document.querySelector('meta[name="description"]')?.setAttribute("content", description);
     document.querySelector('link[rel="canonical"]')?.setAttribute("href", canonicalUrl);
+    updateHreflangTags("/sss");
     document.querySelector('meta[property="og:title"]')?.setAttribute("content", title);
     document.querySelector('meta[property="og:description"]')?.setAttribute("content", description);
     document.querySelector('meta[property="og:url"]')?.setAttribute("content", canonicalUrl);
     return () => { document.title = lang === "en" ? "Perla Marine | Boat & Yacht Maintenance and Repair" : "Perla Marine | Tekne ve Yat Bakım-Onarım"; };
   }, [compact, lang]);
-  const [items, setItems] = useState<FaqRow[] | null>(null);
-  const [loading, setLoading] = useState(true);
+  const initialFaqs = useInitialData("faqs");
+  const [items, setItems] = useState<FaqRow[] | null>(initialFaqs ?? null);
+  const [loading, setLoading] = useState(!initialFaqs);
   useEffect(() => {
     let mounted = true;
     getPublishedFaqs()
       .then((data) => {
         if (!mounted) return;
-        setItems(data.length ? data : null);
+        if (data.length) setItems(data);
       })
       .catch((error) => {
         console.error("[FAQ] fetch error:", error);
-        if (mounted) setItems(null);
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -55,18 +58,18 @@ export default function ServiceFAQ({ compact = false }: { compact?: boolean }) {
   const schemaQuestions = visibleQuestions.map((item) => ({ "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer } }));
   const t = {
     eyebrow: lang === "en" ? "Frequently Asked Questions" : "Sık sorulan sorular",
-    heading: lang === "en" ? "Clear, technical answers to what's on your mind." : "Aklınıza takılan her şey için açık ve teknik cevaplar.",
+    heading: lang === "en" ? compact ? "Common questions" : "Frequently asked questions about boat maintenance and repair" : compact ? "Merak edilenler" : "Tekne bakım ve onarımı hakkında sık sorulan sorular",
     viewAll: lang === "en" ? "View all FAQ" : "Tüm SSS’yi görün",
     loading: lang === "en" ? "Loading frequently asked questions…" : "Sık sorulan sorular yükleniyor…",
   };
 
   return (
     <section className={`faq-section section ${compact ? "faq-section--compact" : ""}`} id="sss">
-      <script type="application/ld+json">{JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: schemaQuestions })}</script>
+      {!compact && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: schemaQuestions }).replace(/</g, "\\u003c") }} />}
       <div className="section-heading section-heading--split">
         <div>
           <p className="eyebrow">{t.eyebrow}</p>
-          <h2>{t.heading}</h2>
+          {compact ? <h2>{t.heading}</h2> : <h1 className="faq-section__title">{t.heading}</h1>}
         </div>
         {compact && <a className="text-link text-link--dark" href={toPath("/sss")}>{t.viewAll} <ArrowUpRight size={16} /></a>}
       </div>

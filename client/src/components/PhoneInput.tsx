@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/lib/i18n";
 import { COUNTRIES, DEFAULT_COUNTRY_CODE, type Country } from "@/lib/countries";
 import { ChevronDown } from "lucide-react";
 
@@ -47,6 +48,7 @@ export default function PhoneInput({
   id?: string;
   hasError?: boolean;
 }) {
+  const { lang } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -85,7 +87,7 @@ export default function PhoneInput({
           onClick={() => setIsOpen((current) => !current)}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
-          aria-label="Ülke kodu seçin"
+          aria-label={lang === "en" ? "Choose a country code" : "Ülke kodu seçin"}
         >
           <FlagImg country={selected} />
           <span>+{selected.dialCode}</span>
@@ -99,7 +101,7 @@ export default function PhoneInput({
               className="phone-input__search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Ülke ara…"
+              placeholder={lang === "en" ? "Search country…" : "Ülke ara…"}
             />
             <div className="phone-input__options">
               {filtered.map((country) => (
@@ -116,7 +118,7 @@ export default function PhoneInput({
                   <span className="phone-input__option-dial">+{country.dialCode}</span>
                 </button>
               ))}
-              {filtered.length === 0 && <p className="phone-input__no-results">Sonuç bulunamadı.</p>}
+              {filtered.length === 0 && <p className="phone-input__no-results">{lang === "en" ? "No results." : "Sonuç bulunamadı."}</p>}
             </div>
           </div>
         )}

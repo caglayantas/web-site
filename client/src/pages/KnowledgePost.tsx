@@ -1,33 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, ArrowUpRight, ChevronDown, Clock } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Clock } from "lucide-react";
 import { getPublishedKnowledgePostBySlug, localizeKnowledge, type KnowledgePostRow } from "@/lib/content";
-import { getKnowledgeMeta, renderKnowledgeSections } from "@/lib/markdown";
-import { getKnowledgeCoverImage } from "@/lib/knowledge";
+import { getKnowledgeMeta, renderKnowledgeBody } from "@/lib/markdown";
+import ResponsiveImage from "@/components/ResponsiveImage";
 import { useLanguage } from "@/lib/i18n";
 import NotFound from "@/pages/NotFound";
 import ShareButtons from "@/components/ShareButtons";
 import { updateHreflangTags } from "@/lib/seo";
+import { DEFAULT_IMAGE, SITE_URL, knowledgeSchemas, mountSchemas } from "@/lib/schema";
+import { useInitialData } from "@/lib/initialData";
+import { CATEGORY_TO_SERVICE_SLUG } from "@/lib/serviceCategories";
 
-const SITE_URL = "https://perlamarine.com";
 const FONT_SIZES = ["sm", "md", "lg", "xl"] as const;
 type FontSize = (typeof FONT_SIZES)[number];
-
-// Maps a technical note's category to the matching service page slug, so readers
-// (and search engines) can move directly from an informational article to the
-// relevant commercial service page.
-const CATEGORY_TO_SERVICE_SLUG: Record<string, string> = {
-  "Kompozit çözümler": "kompozit-cozumler",
-  "Marin elektrik": "marin-elektrik",
-  "Marin elektroniği": "marin-elektronigi",
-  "Isıtma-soğutma": "isitma-sogutma",
-  "Mekanik tesisat": "mekanik-tesisat",
-  "Motor, tahrik ve dümen": "motor-tahrik-dumen",
-  "Yelken ve arma donanım": "yelken-arma",
-  "Güverte ekipmanları": "guverte-ekipmanlari",
-  "Üretim danışmanlığı": "uretim-danismanligi",
-  "Tekneye özel çözümler": "tekneye-ozel-cozumler",
-};
 
 function estimateReadingMinutes(body: string) {
   const words = body.trim().split(/\s+/).filter(Boolean).length;
@@ -41,7 +27,7 @@ function ReadingProgress() {
     const onScroll = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const article = document.querySelector(".knowledge-post__sections");
+        const article = document.querySelector(".knowledge-post__body");
         if (!article) return;
         const rect = article.getBoundingClientRect();
         const total = rect.height - window.innerHeight * 0.5;
@@ -71,20 +57,23 @@ export default function KnowledgePost() {
   const [location] = useLocation();
   const { lang, toPath, stripLang } = useLanguage();
   const slug = stripLang(location).split("/teknik-bilgiler/")[1] ?? "";
-  const [data, setData] = useState<KnowledgePostRow | null | undefined>(undefined);
-  const [fontSize, setFontSize] = useState<FontSize>(() => (localStorage.getItem("knowledge-font-size") as FontSize) || "md");
-  const [openSection, setOpenSection] = useState(0);
+  const [data, setData] = useState<KnowledgePostRow | null | undefined>(useInitialData("post"));
+  const [fontSize, setFontSize] = useState<FontSize>("md");
 
   useEffect(() => {
     if (!slug) return;
     let mounted = true;
-    setData(undefined);
-    setOpenSection(0);
-    getPublishedKnowledgePostBySlug(slug).then((post) => { if (mounted) setData(post); }).catch(() => { if (mounted) setData(null); });
+    setData((current) => (current?.slug === slug ? current : undefined));
+    getPublishedKnowledgePostBySlug(slug).then((post) => { if (mounted) setData(post); }).catch(() => { if (mounted) setData((current) => current ?? null); });
     return () => { mounted = false; };
   }, [slug]);
 
-  useEffect(() => { localStorage.setItem("knowledge-font-size", fontSize); }, [fontSize]);
+  // Read after mount: the prerendered HTML always uses the default size.
+  useEffect(() => {
+    const stored = localStorage.getItem("knowledge-font-size") as FontSize | null;
+    if (stored && FONT_SIZES.includes(stored)) setFontSize(stored);
+  }, []);
+  const changeFontSize = (size: FontSize) => { setFontSize(size); localStorage.setItem("knowledge-font-size", size); };
 
   useEffect(() => {
     if (!data) return;
@@ -92,7 +81,7 @@ export default function KnowledgePost() {
     const meta = getKnowledgeMeta(article);
     const canonicalUrl = `${SITE_URL}${toPath(`/teknik-bilgiler/${data.slug}`)}`;
     updateHreflangTags(`/teknik-bilgiler/${data.slug}`);
-    const imageUrl = data.coverImage || getKnowledgeCoverImage(article.category, article.title);
+    const imageUrl = data.coverImage || DEFAULT_IMAGE;
     const pageTitle = meta.title.toLowerCase().includes("perla marine") ? meta.title : `${meta.title} | Perla Marine`;
     document.title = pageTitle;
     const description = document.querySelector('meta[name="description"]');
@@ -103,44 +92,26 @@ export default function KnowledgePost() {
     document.querySelector('meta[property="og:description"]')?.setAttribute("content", meta.description);
     document.querySelector('meta[property="og:url"]')?.setAttribute("content", canonicalUrl);
     document.querySelector('meta[property="og:image"]')?.setAttribute("content", imageUrl.startsWith("http") ? imageUrl : `${window.location.origin}${imageUrl}`);
-    const schema = document.createElement("script");
-    schema.type = "application/ld+json";
-    schema.dataset.pageSchema = "knowledge";
-    schema.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "Article", headline: article.title, description: meta.description, image: imageUrl, datePublished: data.publishedAt, dateModified: data.updatedAt, mainEntityOfPage: canonicalUrl, author: { "@type": "Organization", name: "Perla Marine" }, publisher: { "@type": "Organization", name: "Perla Marine", url: SITE_URL } });
-    document.head.appendChild(schema);
-    const breadcrumbSchema = document.createElement("script");
-    breadcrumbSchema.type = "application/ld+json";
-    breadcrumbSchema.dataset.pageSchema = "knowledge-breadcrumb";
-    breadcrumbSchema.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
-      { "@type": "ListItem", position: 1, name: lang === "en" ? "Home" : "Ana Sayfa", item: `${SITE_URL}${toPath("/")}` },
-      { "@type": "ListItem", position: 2, name: lang === "en" ? "Technical Notes" : "Teknik Bilgiler", item: `${SITE_URL}${toPath("/teknik-bilgiler")}` },
-      { "@type": "ListItem", position: 3, name: article.title, item: canonicalUrl },
-    ] });
-    document.head.appendChild(breadcrumbSchema);
-    return () => { schema.remove(); breadcrumbSchema.remove(); document.title = lang === "en" ? "Perla Marine | Boat & Yacht Maintenance and Repair" : "Perla Marine | Tekne ve Yat Bakım-Onarım"; };
+    const unmountSchemas = mountSchemas(knowledgeSchemas(data, lang, imageUrl));
+    return () => { unmountSchemas(); document.title = lang === "en" ? "Perla Marine | Boat & Yacht Maintenance and Repair" : "Perla Marine | Tekne ve Yat Bakım-Onarım"; };
   }, [data, lang]);
 
   if (data === undefined) return <div className="corporate-page"><div className="corporate-intro"><p>{lang === "en" ? "Loading technical note…" : "Teknik bilgi yükleniyor…"}</p></div></div>;
   if (!data) return <NotFound />;
 
   const article = localizeKnowledge(data, lang);
-  const coverImage = data.coverImage || getKnowledgeCoverImage(article.category, article.title);
-  const { intro, sections } = renderKnowledgeSections(article.body);
+  const bodyHtml = renderKnowledgeBody(article.body);
   const readingMinutes = estimateReadingMinutes(article.body);
   const t = {
     back: lang === "en" ? "Back to Technical Notes" : "Teknik Bilgiler’e dön",
     readingTime: lang === "en" ? "min read" : "dk okuma",
     note: lang === "en" ? "Technical note" : "Teknik not",
-    archive: lang === "en" ? "Perla Marine maintenance archive" : "Perla Marine bakım arşivi",
-    sections: lang === "en" ? "sections" : "bölüm",
-    single: lang === "en" ? "Single piece" : "Tek parça",
     fontLabel: lang === "en" ? "Text size" : "Yazı boyutu",
     cta: lang === "en" ? "Discuss this scope" : "Bu kapsamı konuşun",
     permalink: lang === "en" ? "Copy permanent link" : "Kalıcı bağlantıyı kopyala",
     shareWhatsapp: lang === "en" ? "Share on WhatsApp" : "WhatsApp'ta paylaş",
     shareCopy: lang === "en" ? "Copy link" : "Linki kopyala",
     shareCopied: lang === "en" ? "Copied!" : "Kopyalandı!",
-    coverAlt: lang === "en" ? "cover image" : "kapak görseli",
   };
 
   return (
@@ -153,40 +124,19 @@ export default function KnowledgePost() {
           <h1>{article.title}</h1>
           <p className="knowledge-post__excerpt">{article.excerpt}</p>
           <div className="knowledge-post__meta">
-            <span>{article.publishedAt ? new Date(article.publishedAt).toLocaleDateString(lang === "en" ? "en-US" : "tr-TR", { dateStyle: "long" }) : t.note}</span>
+            <span>{article.publishedAt ? new Date(article.publishedAt).toLocaleDateString(lang === "en" ? "en-US" : "tr-TR", { dateStyle: "long", timeZone: "Europe/Istanbul" }) : t.note}</span>
             <span>·</span>
             <span><Clock size={12} aria-hidden="true" /> {readingMinutes} {t.readingTime}</span>
-            <span>·</span>
-            <span>{t.archive}</span>
           </div>
         </header>
 
-        <img className="knowledge-post__cover" src={coverImage} alt={`${article.title} ${t.coverAlt}`} />
+        {article.coverImage && <ResponsiveImage className="knowledge-post__cover" src={article.coverImage} alt="" sizes="(max-width: 900px) 100vw, 900px" width={1600} height={900} loading="eager" fetchPriority="high" />}
 
         <div className="knowledge-post__toolbar">
-          <span className="knowledge-post__section-count">{sections.length > 0 ? `${sections.length} ${t.sections}` : t.single}</span>
-          <FontSizeControl size={fontSize} onChange={setFontSize} label={t.fontLabel} />
+          <FontSizeControl size={fontSize} onChange={changeFontSize} label={t.fontLabel} />
         </div>
 
-        {intro && <div className={`knowledge-post__body knowledge-post__body--${fontSize}`} dangerouslySetInnerHTML={{ __html: intro }} />}
-
-        {sections.length > 0 ? (
-          <div className="knowledge-post__sections">
-            {sections.map((section, index) => {
-              const isOpen = openSection === index;
-              return (
-                <section className={`knowledge-post__section${isOpen ? " is-open" : ""}`} key={section.id} id={section.id}>
-                  <button type="button" className="knowledge-post__section-toggle" onClick={() => setOpenSection(isOpen ? -1 : index)} aria-expanded={isOpen}>
-                    <span className="knowledge-post__section-number">{String(index + 1).padStart(2, "0")}</span>
-                    <span className="knowledge-post__section-title">{section.title}</span>
-                    <ChevronDown size={18} className="knowledge-post__section-chevron" aria-hidden="true" />
-                  </button>
-                  {isOpen && <div className={`knowledge-post__body knowledge-post__body--${fontSize}`} dangerouslySetInnerHTML={{ __html: section.html }} />}
-                </section>
-              );
-            })}
-          </div>
-        ) : null}
+        <div className={`knowledge-post__body knowledge-post__body--${fontSize}`} dangerouslySetInnerHTML={{ __html: bodyHtml }} />
 
         {(() => {
           const relatedServiceSlug = CATEGORY_TO_SERVICE_SLUG[data.category];

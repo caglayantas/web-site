@@ -100,14 +100,16 @@ const FALLBACK_REGION_OPTIONS: { value: string; label: string }[] = [
 
 export function validateCorporateContact(
   values: FormState,
-  consent: boolean
+  consent: boolean,
+  lang: "tr" | "en" = "tr"
 ): CorporateContactErrors {
+  const say = (tr: string, en: string) => (lang === "en" ? en : tr);
   const next: CorporateContactErrors =
     {};
 
   if (!values.name.trim()) {
     next.name =
-      "Ad soyad alanını doldurun.";
+      say("Ad soyad alanını doldurun.", "Enter your full name.");
   }
 
   if (
@@ -116,22 +118,22 @@ export function validateCorporateContact(
     )
   ) {
     next.email =
-      "Geçerli bir e-posta adresi yazın.";
+      say("Geçerli bir e-posta adresi yazın.", "Enter a valid email address.");
   }
 
   if (values.phone.replace(/\D/g, "").length < 7) {
     next.phone =
-      "Geri dönüş yapabilmemiz için telefon numaranızı yazın.";
+      say("Geri dönüş yapabilmemiz için telefon numaranızı yazın.", "Enter your phone number so we can call you back.");
   }
 
   if (!values.service) {
     next.service =
-      "Bir ihtiyaç kategorisi seçin.";
+      say("Bir ihtiyaç kategorisi seçin.", "Select a category.");
   }
 
   if (!values.message.trim()) {
     next.message =
-      "Mevcut durumu ve hedefinizi paylaşın.";
+      say("Mevcut durumu ve hedefinizi paylaşın.", "Tell us the current condition and what you need.");
   }
 
   /*
@@ -143,7 +145,7 @@ export function validateCorporateContact(
    */
   if (!consent) {
     next.consent =
-      "Aydınlatma onayını işaretleyin.";
+      say("Aydınlatma onayını işaretleyin.", "Please confirm the privacy notice.");
   }
 
   return next;
@@ -204,10 +206,14 @@ export default function ContactNew() {
   }, [lang]);
 
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("kategori");
+    const requested = new URLSearchParams(window.location.search).get("kategori")?.trim();
     if (!requested) return;
-    setValues((current) => ({ ...current, service: requested }));
-  }, []);
+    // Links from articles and English pages use slightly different wording
+    // ("Marin elektrik" / "Marine Electrical") than the option's own value.
+    const fold = (text: string) => text.toLocaleLowerCase("tr-TR");
+    const match = serviceOptions.find((option) => fold(option.value) === fold(requested) || fold(option.label) === fold(requested));
+    setValues((current) => (current.service && current.service !== requested ? current : { ...current, service: match?.value ?? requested }));
+  }, [serviceOptions]);
 
   const [consent, setConsent] =
     useState(false);
@@ -322,7 +328,8 @@ export default function ContactNew() {
     const next =
       validateCorporateContact(
         values,
-        consent
+        consent,
+        lang
       );
 
     setErrors(next);
@@ -395,7 +402,7 @@ export default function ContactNew() {
         );
 
         throw new Error(
-          "Talebiniz şu anda gönderilemedi. Lütfen WhatsApp veya e-posta üzerinden ulaşın."
+          lang === "en" ? "Your request could not be sent right now. Please reach us on WhatsApp or by email." : "Talebiniz şu anda gönderilemedi. Lütfen WhatsApp veya e-posta üzerinden ulaşın."
         );
       }
 
@@ -420,7 +427,7 @@ export default function ContactNew() {
       setSubmitError(
         error instanceof Error
           ? error.message
-          : "Talep gönderilemedi. Lütfen WhatsApp veya e-posta üzerinden ulaşın."
+          : lang === "en" ? "The request could not be sent. Please reach us on WhatsApp or by email." : "Talep gönderilemedi. Lütfen WhatsApp veya e-posta üzerinden ulaşın."
       );
     } finally {
       setIsSubmitting(false);
@@ -431,7 +438,6 @@ export default function ContactNew() {
     <PageFrame>
       <CorporateHero
         data={usePageData().contact}
-        compact
       />
 
       <section className="new-contact-layout">
@@ -595,7 +601,7 @@ export default function ContactNew() {
           {/* PHONE */}
 
           <label>
-            Telefon numarası
+            {lang === "en" ? "Phone number" : "Telefon numarası"}
 
             <PhoneInput
               id="phone-field"

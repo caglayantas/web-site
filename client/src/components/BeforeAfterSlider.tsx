@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { MoveHorizontal } from "lucide-react";
+import ResponsiveImage from "@/components/ResponsiveImage";
+import { useLanguage } from "@/lib/i18n";
 
 type BeforeAfterSliderProps = {
   before: string;
@@ -16,9 +18,12 @@ type BeforeAfterSliderProps = {
    * away most of the image.
    */
   fit?: "cover" | "contain";
+  /** Rendered width hint for the browser, same syntax as <img sizes>. */
+  sizes?: string;
 };
 
-export default function BeforeAfterSlider({ before, after, beforeAlt, afterAlt, label, fit = "cover" }: BeforeAfterSliderProps) {
+export default function BeforeAfterSlider({ before, after, beforeAlt, afterAlt, label, fit = "cover", sizes = "(max-width: 900px) 100vw, 800px" }: BeforeAfterSliderProps) {
+  const { lang } = useLanguage();
   const sliderRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState(50);
   const [dragging, setDragging] = useState(false);
@@ -82,6 +87,17 @@ export default function BeforeAfterSlider({ before, after, beforeAlt, afterAlt, 
   const afterLabelActive = position <= 50;
   const isContain = fit === "contain";
 
+  // Some jobs only have photos of the finished work, uploaded to both fields.
+  // Dragging between two identical pictures makes no sense, so show one.
+  if (before === after) {
+    return (
+      <div className={`before-after-slider before-after-slider--single${isContain ? " before-after-slider--contain" : ""}`}>
+        {isContain && <ResponsiveImage className="before-after-slider__blur-bg" src={after} sizes="200px" aria-hidden="true" />}
+        <ResponsiveImage className="before-after-slider__image" src={after} alt={afterAlt} sizes={sizes} />
+      </div>
+    );
+  }
+
   return (
     <div
       ref={sliderRef}
@@ -92,25 +108,25 @@ export default function BeforeAfterSlider({ before, after, beforeAlt, afterAlt, 
       onPointerCancel={stopDrag}
     >
       <div className="before-after-slider__layer before-after-slider__layer--after">
-        {isContain && <img className="before-after-slider__blur-bg" src={after} alt="" aria-hidden="true" />}
-        <img className="before-after-slider__image before-after-slider__image--after" src={after} alt={afterAlt} />
+        {isContain && <ResponsiveImage className="before-after-slider__blur-bg" src={after} sizes="200px" aria-hidden="true" />}
+        <ResponsiveImage className="before-after-slider__image before-after-slider__image--after" src={after} alt={afterAlt} sizes={sizes} />
       </div>
       <div className="before-after-slider__before" style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}>
         <div className="before-after-slider__layer">
-          {isContain && <img className="before-after-slider__blur-bg" src={before} alt="" aria-hidden="true" />}
-          <img className="before-after-slider__image" src={before} alt={beforeAlt} />
+          {isContain && <ResponsiveImage className="before-after-slider__blur-bg" src={before} sizes="200px" aria-hidden="true" />}
+          <ResponsiveImage className="before-after-slider__image" src={before} alt={beforeAlt} sizes={sizes} />
         </div>
       </div>
       <div className="before-after-slider__divider" style={{ left: `${position}%` }} aria-hidden="true" />
-      <span className={`before-after-slider__label before-after-slider__label--before${beforeLabelActive ? " is-active" : " is-muted"}`} style={{ opacity: beforeLabelOpacity }}>ÖNCE</span>
-      <span className={`before-after-slider__label before-after-slider__label--after${afterLabelActive ? " is-active" : " is-muted"}`} style={{ opacity: afterLabelOpacity }}>SONRA</span>
-      {showHint && <span className="before-after-slider__hint"><MoveHorizontal size={14} aria-hidden="true" /><span className="before-after-slider__hint-long">Tutarak sağa-sola sürükleyin</span><span className="before-after-slider__hint-short">Sürükleyin</span></span>}
+      <span className={`before-after-slider__label before-after-slider__label--before${beforeLabelActive ? " is-active" : " is-muted"}`} style={{ opacity: beforeLabelOpacity }}>{lang === "en" ? "BEFORE" : "ÖNCE"}</span>
+      <span className={`before-after-slider__label before-after-slider__label--after${afterLabelActive ? " is-active" : " is-muted"}`} style={{ opacity: afterLabelOpacity }}>{lang === "en" ? "AFTER" : "SONRA"}</span>
+      {showHint && <span className="before-after-slider__hint"><MoveHorizontal size={14} aria-hidden="true" /><span className="before-after-slider__hint-long">{lang === "en" ? "Drag left or right" : "Tutarak sağa-sola sürükleyin"}</span><span className="before-after-slider__hint-short">{lang === "en" ? "Drag" : "Sürükleyin"}</span></span>}
       <button
         className="before-after-slider__handle"
         style={{ left: `${position}%` }}
         type="button"
         role="slider"
-        aria-label={`${label} önce ve sonra karşılaştırması`}
+        aria-label={lang === "en" ? `${label} before and after comparison` : `${label} önce ve sonra karşılaştırması`}
         aria-valuemin={4}
         aria-valuemax={96}
         aria-valuenow={Math.round(position)}

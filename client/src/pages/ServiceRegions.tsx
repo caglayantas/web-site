@@ -6,14 +6,15 @@ import { useLanguage } from "@/lib/i18n";
 import { getPublishedRegions, localizeRegion, type RegionRow } from "@/lib/content";
 import RegionsMap from "@/components/RegionsMap";
 import { updateHreflangTags } from "@/lib/seo";
+import { useInitialData } from "@/lib/initialData";
 
 const SITE_URL = "https://perlamarine.com";
 
 export default function ServiceRegions() {
   const { lang, toPath } = useLanguage();
-  const [regionsData, setRegionsData] = useState<RegionRow[] | null>(null);
+  const [regionsData, setRegionsData] = useState<RegionRow[] | null>(useInitialData("regions") ?? null);
   useEffect(() => {
-    getPublishedRegions().then(setRegionsData).catch(() => setRegionsData([]));
+    getPublishedRegions().then(setRegionsData).catch(() => setRegionsData((current) => current ?? []));
   }, []);
   const regions = regionsData ? regionsData.map((region) => localizeRegion(region, lang)) : null;
 
@@ -42,7 +43,6 @@ export default function ServiceRegions() {
         intro={lang === "en"
           ? "Our İzmir-based team carries out planned site visits to marinas in the Aegean, Mediterranean, and Marmara regions for composite, marine electrical, electronics, mechanical systems, and propulsion maintenance."
           : "İzmir merkezli ekibimiz; kompozit, marin elektrik, elektronik, mekanik tesisat ve motor-tahrik bakımı için Ege, Akdeniz ve Marmara'daki marinalarda planlı saha ziyaretleri gerçekleştiriyor."}
-        variant="about"
       />
       <section className="section">
         <div className="service-regions-intro">

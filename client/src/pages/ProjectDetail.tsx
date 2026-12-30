@@ -9,19 +9,20 @@ import ShareButtons from "@/components/ShareButtons";
 import GalleryLightbox from "@/components/GalleryLightbox";
 import NotFound from "@/pages/NotFound";
 import { updateHreflangTags } from "@/lib/seo";
+import { SITE_URL, mountSchemas, projectSchemas } from "@/lib/schema";
+import { useInitialData } from "@/lib/initialData";
 
-const SITE_URL = "https://perlamarine.com";
 export default function ProjectDetail() {
   const [location] = useLocation();
   const { lang, toPath, stripLang } = useLanguage();
   const slug = stripLang(location).split("/projeler/")[1] ?? "";
-  const [data, setData] = useState<ProjectRow | null | undefined>(undefined);
+  const [data, setData] = useState<ProjectRow | null | undefined>(useInitialData("project"));
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   useEffect(() => {
     if (!slug) return;
     let mounted = true;
-    setData(undefined);
-    getPublishedProjectBySlug(slug).then((project) => { if (mounted) setData(project); }).catch(() => { if (mounted) setData(null); });
+    setData((current) => (current?.slug === slug ? current : undefined));
+    getPublishedProjectBySlug(slug).then((project) => { if (mounted) setData(project); }).catch(() => { if (mounted) setData((current) => current ?? null); });
     return () => { mounted = false; };
   }, [slug]);
   useEffect(() => {
@@ -36,21 +37,8 @@ export default function ProjectDetail() {
     document.querySelector('meta[property="og:description"]')?.setAttribute("content", project.detail);
     document.querySelector('meta[property="og:url"]')?.setAttribute("content", canonicalUrl);
     document.querySelector('meta[property="og:image"]')?.setAttribute("content", `${window.location.origin}${data.afterImage}`);
-    const schema = document.createElement("script");
-    schema.type = "application/ld+json";
-    schema.dataset.pageSchema = "project";
-    schema.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "CreativeWork", name: project.title, description: project.detail, image: [data.beforeImage, data.afterImage], url: canonicalUrl, author: { "@type": "Organization", name: "Perla Marine" }, publisher: { "@type": "Organization", name: "Perla Marine", url: SITE_URL } });
-    document.head.appendChild(schema);
-    const breadcrumbSchema = document.createElement("script");
-    breadcrumbSchema.type = "application/ld+json";
-    breadcrumbSchema.dataset.pageSchema = "project-breadcrumb";
-    breadcrumbSchema.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
-      { "@type": "ListItem", position: 1, name: lang === "en" ? "Home" : "Ana Sayfa", item: `${SITE_URL}${toPath("/")}` },
-      { "@type": "ListItem", position: 2, name: lang === "en" ? "Projects" : "Projeler", item: `${SITE_URL}${toPath("/projeler")}` },
-      { "@type": "ListItem", position: 3, name: project.title, item: canonicalUrl },
-    ] });
-    document.head.appendChild(breadcrumbSchema);
-    return () => { schema.remove(); breadcrumbSchema.remove(); document.title = lang === "en" ? "Perla Marine | Boat & Yacht Maintenance and Repair" : "Perla Marine | Tekne ve Yat Bakım-Onarım"; };
+    const unmountSchemas = mountSchemas(projectSchemas(data, lang));
+    return () => { unmountSchemas(); document.title = lang === "en" ? "Perla Marine | Boat & Yacht Maintenance and Repair" : "Perla Marine | Tekne ve Yat Bakım-Onarım"; };
   }, [data, lang]);
   if (data === undefined) return <div className="corporate-page"><div className="corporate-intro"><p>{lang === "en" ? "Loading project…" : "Proje yükleniyor…"}</p></div></div>;
   if (!data) return <NotFound />;
@@ -72,5 +60,5 @@ export default function ProjectDetail() {
     shareCopy: lang === "en" ? "Copy link" : "Linki kopyala",
     shareCopied: lang === "en" ? "Copied!" : "Kopyalandı!",
   };
-  return <div className="corporate-page project-post-page"><article className="project-post"><Link href={toPath("/projeler")} className="text-link text-link--dark"><ArrowLeft size={16} /> {t.back}</Link><header className="project-post__header"><p className="eyebrow">{project.label}</p><h1>{project.title}</h1><p>{project.detail}</p></header><BeforeAfterSlider before={project.beforeImage} after={project.afterImage} beforeAlt={`${project.title} ${t.beforePhoto}`} afterAlt={`${project.title} ${t.afterPhoto}`} label={project.title} fit={project.photoFit} />{project.galleryImages.length > 0 && <div className="project-post__gallery">{project.galleryImages.map((url, index) => project.photoFit === "contain" ? <div className="project-post__gallery-item" key={url} onClick={() => setLightboxIndex(index)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter") setLightboxIndex(index); }}><img className="project-post__gallery-blur" src={url} alt="" aria-hidden="true" /><img className="project-post__gallery-photo" src={url} alt={`${project.title} — ${t.photo} ${index + 1}`} loading="lazy" decoding="async" /></div> : <img key={url} src={url} alt={`${project.title} — ${t.photo} ${index + 1}`} loading="lazy" decoding="async" onClick={() => setLightboxIndex(index)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter") setLightboxIndex(index); }} />)}</div>}{(() => { const embed = getVideoEmbed(project.videoUrl); return embed && <div className={`project-post__video project-post__video--${embed.platform}`}><iframe src={embed.embedUrl} title={`${project.title} — video`} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div>; })()}<div className="project-post__facts"><section><h2>{t.scope}</h2><p>{project.scope || t.scopeFallback}</p></section><section><h2>{t.systems}</h2><p>{project.systems || t.systemsFallback}</p></section><section><h2>{t.results}</h2><p>{project.results || t.resultsFallback}</p></section></div><ShareButtons url={`${SITE_URL}${toPath(`/projeler/${project.slug}`)}`} title={project.title} whatsappLabel={t.shareWhatsapp} copyLabel={t.shareCopy} copiedLabel={t.shareCopied} /><footer className="project-post__footer"><Link href={`${toPath("/iletisim")}?kategori=${encodeURIComponent(project.label)}`} className="button button--gold">{t.cta} <ArrowUpRight size={16} /></Link><a href={toPath(`/projeler/${project.slug}`)} className="text-link text-link--dark">{t.permalink}</a></footer><GalleryLightbox images={project.galleryImages} openIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} onNavigate={setLightboxIndex} altPrefix={project.title} /></article></div>;
+  return <div className="corporate-page project-post-page"><article className="project-post"><Link href={toPath("/projeler")} className="text-link text-link--dark"><ArrowLeft size={16} /> {t.back}</Link><header className="project-post__header"><p className="eyebrow">{project.label}</p><h1>{project.title}</h1><p>{project.detail}</p></header><BeforeAfterSlider before={project.beforeImage} after={project.afterImage} beforeAlt={`${project.title} ${t.beforePhoto}`} afterAlt={`${project.title} ${t.afterPhoto}`} label={project.title} fit={project.photoFit} />{project.galleryImages.length > 0 && <div className="project-post__gallery">{project.galleryImages.map((url, index) => project.photoFit === "contain" ? <div className="project-post__gallery-item" key={url} onClick={() => setLightboxIndex(index)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter") setLightboxIndex(index); }}><img className="project-post__gallery-blur" src={url} alt="" aria-hidden="true" /><img className="project-post__gallery-photo" src={url} alt={`${project.title} — ${t.photo} ${index + 1}`} loading="lazy" decoding="async" /></div> : <img key={url} src={url} alt={`${project.title} — ${t.photo} ${index + 1}`} loading="lazy" decoding="async" onClick={() => setLightboxIndex(index)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter") setLightboxIndex(index); }} />)}</div>}{(() => { const embed = getVideoEmbed(project.videoUrl); return embed && <div className={`project-post__video project-post__video--${embed.platform}`}><iframe src={embed.embedUrl} title={`${project.title} — video`} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div>; })()}<div className="project-post__facts"><section><h2>{t.scope}</h2><p>{project.scope || t.scopeFallback}</p></section><section><h2>{t.systems}</h2><p>{project.systems || t.systemsFallback}</p></section>{project.results !== project.scope && <section><h2>{t.results}</h2><p>{project.results || t.resultsFallback}</p></section>}</div><ShareButtons url={`${SITE_URL}${toPath(`/projeler/${project.slug}`)}`} title={project.title} whatsappLabel={t.shareWhatsapp} copyLabel={t.shareCopy} copiedLabel={t.shareCopied} /><footer className="project-post__footer"><Link href={`${toPath("/iletisim")}?kategori=${encodeURIComponent(project.label)}`} className="button button--gold">{t.cta} <ArrowUpRight size={16} /></Link><a href={toPath(`/projeler/${project.slug}`)} className="text-link text-link--dark">{t.permalink}</a></footer><GalleryLightbox images={project.galleryImages} openIndex={lightboxIndex} onClose={() => setLightboxIndex(null)} onNavigate={setLightboxIndex} altPrefix={project.title} /></article></div>;
 }

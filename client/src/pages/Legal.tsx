@@ -201,7 +201,7 @@ export default function Legal({ type }: { type: keyof typeof legalContentTr }) {
   }, [type, lang]);
   return (
     <>
-      <PageHero eyebrow={lang === "en" ? "Corporate Information" : "Kurumsal bilgi"} title={content.title} intro={content.intro} variant="about" />
+      <PageHero eyebrow={lang === "en" ? "Corporate Information" : "Kurumsal bilgi"} title={content.title} intro={content.intro} />
       <section className="legal-page section">
         <div className="legal-page__content">
           <p className="legal-page__updated">{lang === "en" ? "Last updated" : "Son güncelleme"}: {lang === "en" ? LAST_UPDATED_EN : LAST_UPDATED}</p>
@@ -229,7 +229,7 @@ export function Sitemap() {
     return () => { document.title = lang === "en" ? "Perla Marine | Boat & Yacht Maintenance and Repair" : "Perla Marine | Tekne ve Yat Bakım-Onarım"; };
   }, [lang]);
   return <>
-    <PageHero eyebrow={lang === "en" ? "Corporate Information" : "Kurumsal bilgi"} title={lang === "en" ? "Sitemap" : "Site haritası"} intro={lang === "en" ? "Quick links to Perla Marine's main pages and key information." : "Perla Marine ana sayfalarına ve temel bilgi alanlarına buradan ulaşabilirsiniz."} variant="about" />
+    <PageHero eyebrow={lang === "en" ? "Corporate Information" : "Kurumsal bilgi"} title={lang === "en" ? "Sitemap" : "Site haritası"} intro={lang === "en" ? "Quick links to Perla Marine's main pages and key information." : "Perla Marine ana sayfalarına ve temel bilgi alanlarına buradan ulaşabilirsiniz."} />
     <section className="legal-page section">
       <div className="sitemap-grid">
         <Link href={toPath("/")}>{lang === "en" ? "Home" : "Ana Sayfa"}</Link>

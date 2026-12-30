@@ -49,7 +49,7 @@ export default function SiteFooter() {
         </div>
       </div>
       <div className="site-footer__bottom">
-        <p>© {new Date().getFullYear()} Perla Marine. {t("footer.rights")}</p>
+        <p suppressHydrationWarning>© {new Date().getFullYear()} Perla Marine. {t("footer.rights")}</p>
         <div className="footer-legal-links" aria-label="Legal">
           <a href={toPath("/kvkk")}>{t("footer.kvkk")}</a>
           <a href={toPath("/gizlilik")}>{t("footer.privacy")}</a>

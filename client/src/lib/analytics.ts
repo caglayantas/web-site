@@ -58,3 +58,20 @@ export function trackPageview(path: string): void {
     page_location: window.location.href,
   });
 }
+
+/**
+ * Counts taps on phone, WhatsApp and e-mail links anywhere on the site, so the
+ * number of people who actually try to get in touch can be followed. Sends
+ * nothing until the visitor has accepted analytics cookies.
+ */
+export function watchContactClicks(): () => void {
+  const onClick = (event: MouseEvent) => {
+    if (!alreadyLoaded) return;
+    const href = (event.target as Element | null)?.closest?.("a")?.getAttribute("href") ?? "";
+    const method = href.startsWith("tel:") ? "phone" : href.startsWith("https://wa.me/") && !href.includes("?text=") ? "whatsapp" : href.startsWith("mailto:") ? "email" : null;
+    if (!method) return;
+    (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag?.("event", "contact_click", { method, page_path: window.location.pathname });
+  };
+  document.addEventListener("click", onClick, { capture: true });
+  return () => document.removeEventListener("click", onClick, { capture: true });
+}

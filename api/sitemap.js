@@ -78,7 +78,7 @@ export default async function handler(req, res) {
         enPathValue: `/en/teknik-bilgiler/${p.slug}`,
         priority: p.featured ? "0.8" : "0.7",
         changefreq: "monthly",
-        lastmod: formatDate(p.published_at ?? p.updated_at),
+        lastmod: formatDate(p.updated_at ?? p.published_at),
       })
     ),
   ];

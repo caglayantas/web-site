@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /yonetim
 
-Sitemap: https://www.perlamarine.com/sitemap.xml
+Sitemap: https://perlamarine.com/sitemap.xml

@@ -1,26 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { getPublishedProjects } from "@/lib/content";
+import { getPublishedProjects, localizeProject, type ProjectRow } from "@/lib/content";
 import { useLanguage } from "@/lib/i18n";
+import { useInitialData } from "@/lib/initialData";
 import BeforeAfterSlider from "@/components/BeforeAfterSlider";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  BatteryCharging,
-  Check,
-  ChevronRight,
-  ClipboardCheck,
-  Compass,
-  Factory,
-  Image as ImageIcon,
-  Mail,
-  MessageCircle,
-  Phone,
-  ShieldCheck,
-  Settings2,
-  Wrench,
-  X,
-} from "lucide-react";
+import ResponsiveImage from "@/components/ResponsiveImage";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, Image as ImageIcon, X } from "lucide-react";
 
 import { usePageData, usePageMetadata, PageFrame, CorporateHero } from "./pageShared";
 
@@ -38,81 +22,24 @@ type Project = {
   gallery: string[];
   photoFit: "cover" | "contain";
   videoUrl: string;
-  labelEn?: string;
-  titleEn?: string;
-  detailEn?: string;
-  scopeEn?: string;
-  systemsEn?: string;
-  resultsEn?: string;
 };
 
 
-const fallbackProjects: Project[] = [
-  {
-    id: 1,
-    slug: "elektrik-enerji",
-    label: "Elektrik ve enerji",
-    title: "Akü ve güç dağıtım sistemi",
-    detail:
-      "Mevcut pano düzeninin okunabilirliği, bağlantı güvenliği ve servis erişimi için kontrol kapsamı.",
-    scope:
-      "Akü grubu, şarj hattı, ana dağıtım ve servis erişimi kontrol edildi.",
-    systems:
-      "Akü, şarj cihazı, BMS, sigorta ve güç dağıtım panosu.",
-    results:
-      "Bağlantı düzeni sadeleştirildi; bakım ve arıza tespiti için daha okunabilir bir altyapı hedeflendi.",
-    before: "/manus-storage/perla-service-electrical_bfa1b249_34b9f24d.webp",
-    after: "/manus-storage/perla-service-marine-electronics_a9f3a57f_2b833740.webp",
-    gallery: [],
-    photoFit: "cover",
-    videoUrl: "",
-  },
-
-  {
-    id: 2,
-    slug: "motor-tahrik",
-    label: "Motor ve tahrik",
-    title: "Şaft ve pervane sistemi",
-    detail:
-      "Motor, şaft, kaplin ve pervane hattında bakım önceliklerini görünür kılan teknik değerlendirme.",
-    scope:
-      "Motor bağlantıları, şaft hattı, kaplin ve pervane çevresindeki erişim noktaları ele alındı.",
-    systems:
-      "İçten takma motor, şaft, kaplin, pervane ve dümen hattı.",
-    results:
-      "Tahrik hattındaki kontrol noktaları servis planına alınarak sonraki bakım adımları netleştirildi.",
-    before: "/manus-storage/perla-service-propulsion_1dad9846.webp",
-    after: "/manus-storage/perla-service-mechanical_1537487f.webp",
-    gallery: [],
-    photoFit: "cover",
-    videoUrl: "",
-  },
-
-  {
-    id: 3,
-    slug: "mekanik-sistemler",
-    label: "Mekanik sistemler",
-    title: "Yakıt ve sintine hatları",
-    detail:
-      "Pompa, vana, hortum ve erişim noktalarının servis planına alınması için sistem bazlı kontrol.",
-    scope:
-      "Pompa, vana, hortum, bağlantı ve sintine erişim noktaları kontrol kapsamına alındı.",
-    systems:
-      "Yakıt, sintine, deniz suyu, pompa ve vana hatları.",
-    results:
-      "Sızdırmazlık ve erişim öncelikleri görünür hale getirilerek planlı bakım akışına dönüştürüldü.",
-    before: "/manus-storage/perla-service-mechanical_1537487f.webp",
-    after: "/manus-storage/perla-service-electrical_bfa1b249_34b9f24d.webp",
-    gallery: [],
-    photoFit: "cover",
-    videoUrl: "",
-  },
-];
-
-/* =========================================================
-   FALLBACK KNOWLEDGE
-========================================================= */
-
+const toProject = (project: ProjectRow): Project => ({
+  id: project.id,
+  slug: project.slug ?? `project-${project.id}`,
+  label: project.label ?? "",
+  title: project.title ?? "",
+  detail: project.detail ?? "",
+  scope: project.scope ?? "",
+  systems: project.systems ?? "",
+  results: project.results ?? "",
+  before: project.beforeImage ?? "",
+  after: project.afterImage ?? "",
+  gallery: project.galleryImages,
+  photoFit: project.photoFit,
+  videoUrl: project.videoUrl,
+});
 
 function ProjectLightbox({
   projects,
@@ -182,7 +109,7 @@ function ProjectLightbox({
     index === 0
       ? (lang === "en" ? "Before · current condition" : "Önce · mevcut durum")
       : index === 1
-      ? (lang === "en" ? "After · targeted scope" : "Sonra · hedeflenen kapsam")
+      ? (lang === "en" ? "After · work completed" : "Sonra · yapılan iş")
       : (lang === "en" ? `Additional photo ${index - 1}` : `Ek fotoğraf ${index - 1}`);
 
   return (
@@ -303,99 +230,26 @@ export default function ProjectsNew() {
   const [activeIndex, setActiveIndex] =
     useState<number | null>(null);
 
-  const [projects, setProjects] =
-    useState<Project[]>(
-      fallbackProjects
-    );
-
-  const [loading, setLoading] =
-    useState(true);
+  const initialProjects = useInitialData("projects");
+  const [projects, setProjects] = useState<ProjectRow[]>(initialProjects ?? []);
+  const [loading, setLoading] = useState(!initialProjects);
 
   useEffect(() => {
     let mounted = true;
-
-    async function loadProjects() {
-      try {
-        const data = await getPublishedProjects();
-        if (!data.length) return;
-
-        if (mounted) {
-          const mapped: Project[] = data.map((project) => ({
-            id: project.id,
-            slug: project.slug ?? `project-${project.id}`,
-            label: project.label ?? "",
-            title: project.title ?? "",
-            detail: project.detail ?? "",
-            scope: project.scope ?? "",
-            systems: project.systems ?? "",
-            results: project.results ?? "",
-            before: project.beforeImage ?? "",
-            after: project.afterImage ?? "",
-            gallery: Array.isArray(project.galleryImages) ? project.galleryImages : [],
-            photoFit: project.photoFit,
-            videoUrl: project.videoUrl,
-            labelEn: project.labelEn ?? "",
-            titleEn: project.titleEn ?? "",
-            detailEn: project.detailEn ?? "",
-            scopeEn: project.scopeEn ?? "",
-            systemsEn: project.systemsEn ?? "",
-            resultsEn: project.resultsEn ?? "",
-          }));
-
-          setProjects(mapped);
-        }
-      } catch (error) {
-        console.error(
-          "[Projects] Failed:",
-          error
-        );
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadProjects();
-
-    return () => {
-      mounted = false;
-    };
+    getPublishedProjects()
+      .then((rows) => { if (mounted) setProjects(rows); })
+      .catch((error) => console.error("[Projects] Failed:", error))
+      .finally(() => { if (mounted) setLoading(false); });
+    return () => { mounted = false; };
   }, []);
 
-  const displayProjects = lang === "en" ? projects.map((p) => ({
-    ...p,
-    label: p.labelEn || p.label,
-    title: p.titleEn || p.title,
-    detail: p.detailEn || p.detail,
-    scope: p.scopeEn || p.scope,
-    systems: p.systemsEn || p.systems,
-    results: p.resultsEn || p.results,
-  })) : projects;
+  const displayProjects = projects.map((project) => toProject(localizeProject(project, lang)));
 
   return (
     <PageFrame>
       <CorporateHero data={usePageData().projects} />
 
       <section className="corporate-section">
-        <div className="section-heading section-heading--split">
-          <div>
-            <p className="eyebrow">
-              {lang === "en" ? "Field work" : "Saha çalışmaları"}
-            </p>
-
-            <h2>
-              {lang === "en" ? <>See the current condition first,<br /><em>then the target.</em></> : <>Önce mevcut durumu,<br /><em>sonra hedefi görün.</em></>}
-            </h2>
-          </div>
-
-          <p>
-            {lang === "en"
-              ? "We assess maintenance and refit scope system by system, making the process visible from the current condition to the next actionable step."
-              : "Bakım ve refit kapsamını sistem bazında değerlendiriyor, mevcut durumdan sonraki uygulanabilir adıma kadar süreci görünür hale getiriyoruz."}
-          </p>
-        </div>
-
         {loading &&
           projects.length === 0 && (
             <p>{lang === "en" ? "Loading projects..." : "Projeler yükleniyor..."}</p>
@@ -418,7 +272,7 @@ export default function ProjectsNew() {
                       project.after
                     }
                     beforeAlt={`${project.title} ${lang === "en" ? "before · current condition" : "önce · mevcut durum"}`}
-                    afterAlt={`${project.title} ${lang === "en" ? "after · target scope" : "sonra · hedeflenen kapsam"}`}
+                    afterAlt={`${project.title} ${lang === "en" ? "after · work completed" : "sonra · yapılan iş"}`}
                     label={project.title}
                     fit={project.photoFit}
                   />
@@ -453,7 +307,7 @@ export default function ProjectsNew() {
                           }
                           aria-label={lang === "en" ? `Enlarge photo ${photoIndex + 1} for ${project.title}` : `${project.title} için ${photoIndex + 1}. ek fotoğrafı büyüt`}
                         >
-                          <img src={url} alt="" loading="lazy" decoding="async" />
+                          <ResponsiveImage src={url} alt="" sizes="160px" />
                         </button>
                       ))}
                       <button
@@ -479,7 +333,7 @@ export default function ProjectsNew() {
                   </span>
 
                   <h3>
-                    {project.title}
+                    <a href={toPath(`/projeler/${project.slug}`)}>{project.title}</a>
                   </h3>
 
                   <p>
@@ -507,15 +361,13 @@ export default function ProjectsNew() {
                       </p>
                     </div>
 
-                    <div>
-                      <strong>
-                        {lang === "en" ? "Maintenance Result" : "Bakım sonucu"}
-                      </strong>
-
-                      <p>
-                        {project.results}
-                      </p>
-                    </div>
+                    {/* Skip a "result" that only repeats the scope text. */}
+                    {project.results && project.results !== project.scope && (
+                      <div>
+                        <strong>{lang === "en" ? "Maintenance Result" : "Bakım sonucu"}</strong>
+                        <p>{project.results}</p>
+                      </div>
+                    )}
                   </div>
 
                   <a href={`${toPath("/iletisim")}?kategori=${encodeURIComponent(project.label)}`}>
@@ -550,9 +402,4 @@ export default function ProjectsNew() {
     </PageFrame>
   );
 }
-
-/* =========================================================
-   KNOWLEDGE
-========================================================= */
-
 

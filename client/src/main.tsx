@@ -1,10 +1,15 @@
-import { HelmetProvider } from "react-helmet-async";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 
-createRoot(document.getElementById("root")!).render(
-  <HelmetProvider>
-    <App />
-  </HelmetProvider>
-);
+const container = document.getElementById("root")!;
+
+// Pages add their own structured data once they mount; drop the copies that
+// were written into the static HTML so nothing is listed twice.
+document.querySelectorAll("script[data-prerendered-schema]").forEach((element) => element.remove());
+
+if (container.hasAttribute("data-prerendered")) {
+  hydrateRoot(container, <App />);
+} else {
+  createRoot(container).render(<App />);
+}

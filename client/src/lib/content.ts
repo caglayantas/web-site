@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { cleanTitle, noteImage, projectBeforeImage, serviceImage } from "@/lib/artwork";
 
 /**
  * Returns a sort_order value lower than every existing row in the table, so a
@@ -205,7 +206,7 @@ export type PartnerRow = {
   updatedAt?: string;
 };
 
-const mapProject = (row: any): ProjectRow => ({
+export const mapProject = (row: any): ProjectRow => ({
   id: row.id,
   slug: row.slug,
   label: row.label,
@@ -214,7 +215,7 @@ const mapProject = (row: any): ProjectRow => ({
   scope: row.scope,
   systems: row.systems,
   results: row.results,
-  beforeImage: row.before_image,
+  beforeImage: projectBeforeImage(row.before_image, row.after_image),
   afterImage: row.after_image,
   galleryImages: Array.isArray(row.gallery_images) ? row.gallery_images : [],
   photoFit: row.photo_fit === "contain" ? "contain" : "cover",
@@ -231,13 +232,13 @@ const mapProject = (row: any): ProjectRow => ({
   updatedAt: row.updated_at,
 });
 
-const mapKnowledge = (row: any): KnowledgePostRow => ({
+export const mapKnowledge = (row: any): KnowledgePostRow => ({
   id: row.id,
   slug: row.slug,
   category: row.category,
   title: row.title,
   excerpt: row.excerpt,
-  coverImage: row.cover_image,
+  coverImage: noteImage(row.slug, row.cover_image),
   body: row.body,
   seoTitle: row.seo_title,
   seoDescription: row.seo_description,
@@ -255,7 +256,7 @@ const mapKnowledge = (row: any): KnowledgePostRow => ({
   updatedAt: row.updated_at,
 });
 
-const mapFaq = (row: any): FaqRow => ({
+export const mapFaq = (row: any): FaqRow => ({
   id: row.id,
   question: row.question,
   answer: row.answer,
@@ -298,12 +299,12 @@ const boatListingToRow = (p: Partial<BoatListingRow>) => {
   return row;
 };
 
-const mapService = (row: any): ServiceRow => ({
+export const mapService = (row: any): ServiceRow => ({
   id: row.id,
   slug: row.slug,
   title: row.title,
   icon: row.icon,
-  image: row.image,
+  image: serviceImage(row.slug, row.image),
   description: row.description,
   subtopics: Array.isArray(row.subtopics) ? row.subtopics : [],
   eyebrow: row.eyebrow,
@@ -351,7 +352,7 @@ const serviceToRow = (p: Partial<ServiceRow>) => {
   return row;
 };
 
-const mapRegion = (row: any): RegionRow => ({
+export const mapRegion = (row: any): RegionRow => ({
   id: row.id,
   regionKey: row.region_key,
   name: row.name,
@@ -378,7 +379,7 @@ const regionToRow = (p: Partial<RegionRow>) => {
   return row;
 };
 
-const mapPartner = (row: any): PartnerRow => ({
+export const mapPartner = (row: any): PartnerRow => ({
   id: row.id,
   name: row.name,
   logo: row.logo,
@@ -516,7 +517,7 @@ export async function getPublishedServiceBySlug(slug: string): Promise<ServiceRo
   return data ? mapService(data) : null;
 }
 
-const mapClientReference = (row: any): ClientReferenceRow => ({
+export const mapClientReference = (row: any): ClientReferenceRow => ({
   id: row.id,
   companyName: row.company_name,
   logo: row.logo,
@@ -770,10 +771,36 @@ export async function deletePartner(id: number): Promise<void> {
 
 // ---- Image uploads (Supabase Storage, replacing Manus Forge storage) ----
 
+const MAX_PHOTO_SIDE = 2000;
+
+/**
+ * Phone photos arrive at 4000 px and several megabytes. Scales JPEG/PNG/WebP
+ * photos down before upload; anything else, or a file the browser cannot
+ * read, is uploaded untouched.
+ */
+async function shrinkPhoto(file: File): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size < 700_000) return file;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/webp", 0.85));
+    if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+  } catch {
+    return file;
+  }
+}
+
 export async function uploadImage(bucket: "projects" | "knowledge" | "site" | "services" | "partners" | "listings" | "references", file: File): Promise<string> {
-  const ext = file.name.split(".").pop() || "bin";
+  const upload = await shrinkPhoto(file);
+  const ext = upload.name.split(".").pop() || "bin";
   const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+  const { error } = await supabase.storage.from(bucket).upload(path, upload, { contentType: upload.type, cacheControl: "31536000" });
   if (error) throw error;
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);
   return data.publicUrl;
@@ -803,11 +830,11 @@ export function localizeService(row: ServiceRow, lang: "tr" | "en"): ServiceRow 
 }
 
 export function localizeProject(row: ProjectRow, lang: "tr" | "en"): ProjectRow {
-  if (lang === "tr") return row;
+  if (lang === "tr") return { ...row, title: cleanTitle(row.title) };
   return {
     ...row,
     label: pick(row.label, row.labelEn),
-    title: pick(row.title, row.titleEn),
+    title: cleanTitle(pick(row.title, row.titleEn)),
     detail: pick(row.detail, row.detailEn),
     scope: pickNullable(row.scope, row.scopeEn),
     systems: pickNullable(row.systems, row.systemsEn),
@@ -816,11 +843,11 @@ export function localizeProject(row: ProjectRow, lang: "tr" | "en"): ProjectRow 
 }
 
 export function localizeKnowledge(row: KnowledgePostRow, lang: "tr" | "en"): KnowledgePostRow {
-  if (lang === "tr") return row;
+  if (lang === "tr") return { ...row, title: cleanTitle(row.title) };
   return {
     ...row,
     category: pick(row.category, row.categoryEn),
-    title: pick(row.title, row.titleEn),
+    title: cleanTitle(pick(row.title, row.titleEn)),
     excerpt: pick(row.excerpt, row.excerptEn),
     body: pick(row.body, row.bodyEn),
     seoTitle: pickNullable(row.seoTitle, row.seoTitleEn),

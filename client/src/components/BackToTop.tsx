@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 const CIRCUMFERENCE = 2 * Math.PI * 19;
 type ButtonTone = "dark" | "light";
@@ -36,6 +37,7 @@ function getSectionTone(): ButtonTone {
 }
 
 export default function BackToTop() {
+  const { lang } = useLanguage();
   const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState(0);
   const [tone, setTone] = useState<ButtonTone>("dark");
@@ -77,7 +79,7 @@ export default function BackToTop() {
       className={`back-to-top back-to-top--on-${tone} ${visible ? "back-to-top--visible" : ""}`}
       type="button"
       onClick={scrollToTop}
-      aria-label={`Sayfanın en üstüne dön — sayfa ilerlemesi yüzde ${Math.round(progress)}`}
+      aria-label={lang === "en" ? "Back to top" : "Sayfanın en üstüne dön"}
       aria-hidden={!visible}
       tabIndex={visible ? 0 : -1}
     >

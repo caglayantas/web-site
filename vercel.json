@@ -5,31 +5,126 @@
   "redirects": [
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "www.perlamarine.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "www.perlamarine.com"
+        }
+      ],
       "destination": "https://perlamarine.com/$1",
+      "permanent": true
+    },
+    {
+      "source": "/blog",
+      "destination": "/teknik-bilgiler",
+      "permanent": true
+    },
+    {
+      "source": "/hizmetler/kompozit-cozumler",
+      "destination": "/hizmetler/tekne-tamiri",
+      "permanent": true
+    },
+    {
+      "source": "/en/hizmetler/kompozit-cozumler",
+      "destination": "/en/hizmetler/tekne-tamiri",
       "permanent": true
     }
   ],
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/((?!manus-storage/).*)", "destination": "/index.html" }
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/en/:section(hizmetler|projeler|teknik-bilgiler)/:slug",
+      "destination": "/api/page?lang=en&section=:section&slug=:slug"
+    },
+    {
+      "source": "/:section(hizmetler|projeler|teknik-bilgiler)/:slug",
+      "destination": "/api/page?lang=tr&section=:section&slug=:slug"
+    },
+    {
+      "source": "/yonetim",
+      "destination": "/_shell.html"
+    },
+    {
+      "source": "/yonetim/:path*",
+      "destination": "/_shell.html"
+    },
+    {
+      "source": "/ilanlar",
+      "destination": "/_shell.html"
+    },
+    {
+      "source": "/en/ilanlar",
+      "destination": "/_shell.html"
+    }
   ],
   "headers": [
     {
+      "source": "/cizimler/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
       "source": "/manus-storage/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     },
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=()" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://zroktbqjiyutdikwxbzk.supabase.co https://*.tile.openstreetmap.org https://flagcdn.com; connect-src 'self' https://zroktbqjiyutdikwxbzk.supabase.co https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://www.youtube.com https://www.instagram.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'" }
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://zroktbqjiyutdikwxbzk.supabase.co https://*.tile.openstreetmap.org https://flagcdn.com; connect-src 'self' https://zroktbqjiyutdikwxbzk.supabase.co https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' https://www.youtube.com https://www.instagram.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+        }
       ]
     }
-  ]
+  ],
+  "images": {
+    "sizes": [
+      480,
+      800,
+      1200,
+      1600
+    ],
+    "qualities": [
+      70
+    ],
+    "formats": [
+      "image/webp"
+    ],
+    "minimumCacheTTL": 2678400,
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "zroktbqjiyutdikwxbzk.supabase.co",
+        "pathname": "/storage/v1/object/public/**"
+      }
+    ]
+  }
 }
